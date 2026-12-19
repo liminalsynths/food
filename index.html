@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>食記</title>
+<meta name="claude:search" content="A food diary app styled like a native iOS app with Liquid Glass: log what you ate at each meal, tagged by food group such as grains, protein, vegetables, fruit, dairy, drinks and sweets, then browse past days and see which food groups and dishes you eat most. Entries are added in a bottom sheet, rows swipe left to delete, and a green check animates on save. Also known as a meal log, food journal or eating diary.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000);--card:light-dark(#fff,#1C1C1E);--card2:light-dark(#E9E9EE,#2C2C2E);
+--ink:light-dark(#000,#fff);--ink2:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.62));--ink3:light-dark(rgba(60,60,67,.32),rgba(235,235,245,.32));
+--sep:light-dark(rgba(60,60,67,.29),rgba(84,84,88,.65));
+--blue:light-dark(#007AFF,#0A84FF);--green:light-dark(#248A3D,#30D158);--red:light-dark(#FF3B30,#FF453A);
+--orange:light-dark(#FF9500,#FF9F0A);--yellow:light-dark(#FFCC00,#FFD60A);--purple:light-dark(#AF52DE,#BF5AF2);--teal:light-dark(#30B0C7,#40C8E0);
+--indigo:light-dark(#5856D6,#5E5CE6);--pink:light-dark(#FF2D55,#FF375F);--leaf:light-dark(#34C759,#30D158);--gray:light-dark(#8E8E93,#8E8E93);
+--glass:light-dark(rgba(255,255,255,.62),rgba(48,48,50,.55));
+--hl:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.2));--edge:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1));
+--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.45,.5,1);
+--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
+--rd:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+--p:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:17px/1.35 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .35s var(--spring),opacity .2s,background-color .25s,box-shadow .25s}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-family:var(--rd);font-variant-numeric:tabular-nums}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+box-shadow:inset 0 1px 0 var(--hl),inset 0 0 0 .5px var(--edge),0 8px 30px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06)}
+
+#stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transform-origin:50% 0;
+transform:translateY(calc(var(--p)*(env(safe-area-inset-top) + 10px))) scale(calc(1 - .07*var(--p)));border-radius:calc(var(--p)*16px);
+transition:transform .5s var(--ease),border-radius .5s var(--ease)}
+#scroller{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 52px) 16px calc(env(safe-area-inset-bottom) + 128px)}
+
+#bar{position:absolute;top:0;left:0;right:0;z-index:5;height:calc(env(safe-area-inset-top) + 56px);padding-top:env(safe-area-inset-top);pointer-events:none}
+#bar::before{content:"";position:absolute;inset:0;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);box-shadow:0 .5px 0 var(--sep);opacity:0;transition:opacity .25s}
+#bar.on::before{opacity:1}
+#bar .in{position:relative;max-width:560px;margin:0 auto;height:56px;display:flex;align-items:center;justify-content:center;padding:0 16px}
+#barT{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .4s var(--ease)}
+#bar.on #barT{opacity:1;transform:none}
+#setBtn{position:absolute;right:16px;top:8px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;color:var(--ink)}
+#setBtn svg{width:21px;height:21px}
+
+h1{font-size:34px;font-weight:700;line-height:1.12;letter-spacing:-.02em;margin:4px 0 2px;transform-origin:0 50%}
+.sub{color:var(--ink2);font-size:15px;margin:0 0 18px}
+.view{display:none}
+.view.on{display:block;animation:vin .45s var(--ease)}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}}
+
+.card{background:var(--card);border-radius:26px;padding:20px}
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin:26px 20px 7px;font-size:13px;font-weight:400;color:var(--ink2)}
+.gh b{font-weight:600;color:var(--ink);font-size:20px;letter-spacing:-.02em}
+.gh span{font-size:13px}
+.group{background:var(--card);border-radius:26px;overflow:hidden}
+.lbl{font-size:13px;color:var(--ink2);margin-bottom:4px}
+.big{font-size:42px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.big small{font-size:17px;font-weight:600;color:var(--ink2);letter-spacing:-.01em;margin-left:4px}
+.mid{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.mid small{font-size:15px;color:var(--ink2);font-weight:600;letter-spacing:-.01em;margin-left:3px}
+
+.ic{width:30px;height:30px;border-radius:8px;background:var(--c);display:grid;place-items:center;color:#fff;flex:none}
+.ic svg{width:19px;height:19px;stroke-width:2.1}
+
+/* today summary */
+.sumh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.cov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;margin-top:20px;padding-top:18px;border-top:.5px solid var(--sep)}
+.cov div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink2);text-align:center}
+.cov .ic{width:40px;height:40px;border-radius:11px;transition:background-color .4s,transform .5s var(--spring)}
+.cov .ic svg{width:22px;height:22px}
+.cov .off .ic{background:var(--card2);color:var(--ink3)}
+.cov .on{color:var(--ink)}
+.cov .on .ic{animation:lit .5s var(--spring) both}
+@keyframes lit{from{transform:scale(.7)}}
+.cov b{font-weight:600}
+
+/* rows */
+.row{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.row .del{position:absolute;inset:0;opacity:0;background:var(--red);display:flex;justify-content:flex-end;align-items:center;padding-right:28px;color:#fff}
+.row.sw .del{opacity:1}
+.row .rc{position:relative;display:flex;align-items:center;gap:14px;padding-left:16px;background:var(--card);transition:transform .45s var(--ease);will-change:transform}
+.row.drag .rc{transition:none}
+.rb{flex:1;display:flex;align-items:center;gap:10px;padding:11px 18px 11px 0;min-height:60px;border-bottom:.5px solid var(--sep)}
+.row:last-child .rb{border-bottom:0}
+.rt{flex:1}
+.rn{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs{font-size:13px;color:var(--ink2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk{font-size:15px;color:var(--ink2);white-space:nowrap}
+.row.gone{transition:height .35s var(--ease),opacity .3s}
+.empty{padding:40px 24px;text-align:center;color:var(--ink2);font-size:15px}
+.note{font-size:13px;color:var(--ink2);margin:10px 20px 0}
+.more{display:block;margin:18px auto 0;min-height:44px;padding:0 22px;border-radius:999px;color:var(--blue);font-weight:600}
+
+.search{display:flex;align-items:center;gap:8px;height:40px;border-radius:999px;background:var(--card2);padding:0 14px;color:var(--ink2);margin-bottom:6px}
+.search svg{width:18px;height:18px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:17px;color:var(--ink);height:100%}
+.search input::placeholder{color:var(--ink2)}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card2);border-radius:999px;padding:3px;height:40px}
+.seg .th{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:999px;background:light-dark(#fff,#636366);
+box-shadow:0 3px 8px rgba(0,0,0,.12),0 .5px 1.5px rgba(0,0,0,.08);transform:translateX(calc(var(--k)*100%));transition:transform .55s var(--spring)}
+.seg button{position:relative;font-size:14px;font-weight:600;border-radius:999px;z-index:1}
+.seg button:active{transform:none}
+
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.bars{display:flex;align-items:flex-end;gap:var(--g,8px);height:170px}
+.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.bars .st{width:100%;max-width:26px;display:flex;flex-direction:column-reverse;gap:2px;border-radius:9px;overflow:hidden;transform-origin:50% 100%;animation:grow .7s var(--spring) both}
+.bars .st i{display:block;background:var(--c);min-height:3px}
+.bars .st.z{background:var(--card2);height:4px;border-radius:999px}
+.bars .b span{font-size:11px;color:var(--ink2);height:14px}
+@keyframes grow{from{transform:scaleY(0)}}
+.hb{display:grid;grid-template-columns:30px 4.6em minmax(0,1fr) 2.6em;align-items:center;gap:10px;font-size:15px;margin:10px 0}
+.hb .ic{width:26px;height:26px;border-radius:7px}.hb .ic svg{width:16px;height:16px}
+.hb .t{height:10px;border-radius:999px;background:var(--card2);overflow:hidden}
+.hb .t i{display:block;height:100%;border-radius:999px;background:var(--c);transform-origin:0 50%;animation:grow2 .7s var(--ease) both}
+@keyframes grow2{from{transform:scaleX(0)}}
+.hb b{text-align:right;font-weight:600}
+
+/* dock */
+#dock{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));z-index:6;pointer-events:none}
+#dock .in{max-width:560px;margin:0 auto;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
+#tabs{position:relative;display:flex;height:64px;border-radius:32px;padding:6px;pointer-events:auto}
+#tabs button{position:relative;z-index:1;width:68px;height:52px;border-radius:26px;display:grid;place-items:center;color:var(--ink);transition:color .3s,transform .35s var(--spring)}
+#tabs button[aria-selected=true]{color:var(--blue)}
+#tabs button svg{width:25px;height:25px}
+#pill{position:absolute;left:6px;top:6px;width:68px;height:52px;border-radius:26px;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.13));transition:transform .6s var(--spring)}
+#addBtn{width:64px;height:64px;border-radius:50%;pointer-events:auto;display:grid;place-items:center;color:#fff;background:var(--blue);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .5px rgba(255,255,255,.2),0 8px 24px light-dark(rgba(0,122,255,.35),rgba(10,132,255,.35)),0 1px 3px rgba(0,0,0,.1)}
+#addBtn svg{width:28px;height:28px;stroke-width:2.6}
+
+/* sheet */
+#dim{position:fixed;inset:0;background:#000;opacity:calc(var(--p)*.35);pointer-events:none;z-index:10;transition:opacity .5s var(--ease)}
+.open #dim{pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:calc(100dvh - env(safe-area-inset-top) - 24px);z-index:11;
+background:var(--card);border-radius:38px 38px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);transform:translateY(105%);transition:transform .5s var(--ease);
+display:flex;flex-direction:column;touch-action:none;visibility:hidden}
+.open #sheet,.closing #sheet{visibility:visible}
+.dragging #stage,.dragging #sheet,.dragging #dim{transition:none!important}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--ink3);margin:8px auto 0;flex:none}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 4px;flex:none}
+.sh h2{font-size:17px;font-weight:600;margin:0}
+.rb44{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--ink)}
+.rb44.go{background:var(--blue);color:#fff}
+.rb44 svg{width:21px;height:21px;stroke-width:2.4}
+.sb{overflow-y:auto;padding:8px 16px calc(env(safe-area-inset-bottom) + 20px);touch-action:pan-y}
+.pane{display:none}.pane.on{display:block}
+.field{display:flex;align-items:center;height:50px;border-radius:999px;background:var(--card2);padding:0 20px;margin-top:12px}
+.field input{flex:1;border:0;background:none;outline:none;font-size:17px;height:100%}
+.field input::placeholder{color:var(--ink2)}
+.field.shake{animation:shake .5s var(--spring)}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.big-f{height:58px;font-size:20px}.big-f input{font-size:20px;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;scrollbar-width:none;touch-action:pan-x}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 5px;border-radius:999px;background:var(--card2);font-size:15px;white-space:nowrap}
+.chips .ic{width:26px;height:26px;border-radius:50%}.chips .ic svg{width:15px;height:15px}
+.sec{font-size:13px;color:var(--ink2);margin:20px 4px 10px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 2px 10px;border-radius:20px;background:var(--card2);font-size:13px;min-height:44px}
+.cats .ic{width:40px;height:40px;border-radius:11px}.cats .ic svg{width:22px;height:22px}
+.cats button[aria-pressed=true]{background:light-dark(rgba(0,122,255,.12),rgba(10,132,255,.24));box-shadow:inset 0 0 0 2px var(--blue);font-weight:600}
+.cats button[aria-pressed=true] .ic{animation:lit .45s var(--spring)}
+.when{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.when label{display:flex;align-items:center;height:44px;border-radius:999px;background:var(--card2);padding:0 16px;font-size:15px;color:var(--ink2);gap:8px}
+.when input{flex:1;border:0;background:none;outline:none;font-size:16px;color:var(--ink);font-family:var(--rd);font-variant-numeric:tabular-nums;text-align:right;min-width:0}
+.list{background:var(--card2);border-radius:26px;overflow:hidden;margin-top:14px}
+.li{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border-bottom:.5px solid var(--sep);width:100%;text-align:left;font-size:17px}
+.li:last-child{border-bottom:0}
+.li .x{flex:1}
+.li.red{color:var(--red);justify-content:center}
+.li:active{transform:none;background:var(--ink3)}
+.cap{font-size:13px;color:var(--ink2);margin:8px 16px 0}
+
+#toast{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 80px);z-index:20;display:flex;align-items:center;gap:14px;height:48px;padding:0 8px 0 20px;border-radius:999px;
+font-size:15px;transform:translate(-50%,24px) scale(.9);opacity:0;pointer-events:none;transition:transform .5s var(--spring),opacity .25s;max-width:calc(100% - 32px);white-space:nowrap}
+#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast span{overflow:hidden;text-overflow:ellipsis}
+#toast button{height:36px;padding:0 14px;border-radius:999px;color:var(--blue);font-weight:600;flex:none}
+
+#done{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 96px);width:84px;height:84px;margin-left:-42px;z-index:30;pointer-events:none;opacity:0;border-radius:50%;
+background:linear-gradient(160deg,#4DF58A,#0FD255);box-shadow:0 10px 32px rgba(15,210,85,.5),0 0 0 8px rgba(77,245,138,.16),inset 0 1px 0 rgba(255,255,255,.55)}
+#done svg{width:100%;height:100%;overflow:visible}
+#done path{fill:none;stroke:#fff;stroke-width:9.5;stroke-linecap:round;stroke-linejoin:round}
+
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+#stage{transform:none!important;border-radius:0!important}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header id="bar"><div class="in"><div id="barT">今天</div>
+    <button id="setBtn" class="glass" aria-label="設定"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div></header>
+  <main id="scroller"><div class="wrap">
+    <section class="view" id="v-today"><h1>今天</h1><p class="sub" id="todayDate"></p><div id="todayBody"></div></section>
+    <section class="view" id="v-log"><h1>紀錄</h1><p class="sub">吃過的每一樣，依日期排列</p>
+      <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="search" placeholder="搜尋食物或備註" autocomplete="off" aria-label="搜尋食物"></label>
+      <div id="hist"></div></section>
+    <section class="view" id="v-stats"><h1>統計</h1><p class="sub">最近都吃了些什麼</p>
+      <div class="seg" id="rng" style="--n:2;--k:0"><span class="th"></span><button data-r="7">7 天</button><button data-r="30">30 天</button></div>
+      <div id="statsBody"></div></section>
+  </div></main>
+  <div id="dock"><div class="in">
+    <nav id="tabs" class="glass" role="tablist" aria-label="分頁"><span id="pill"></span>
+      <button role="tab" data-t="today" aria-label="今天"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.4 1.4-3.5 4-3.5 7.5V13h3.5"/></svg></button>
+      <button role="tab" data-t="log" aria-label="紀錄"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+      <button role="tab" data-t="stats" aria-label="統計"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg></button>
+    </nav>
+    <button id="addBtn" aria-label="新增紀錄"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div></div>
+</div>
+<div id="dim"></div>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="grab"></div>
+  <div class="sh"><button class="rb44" id="shX" aria-label="取消"><svg class="i" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <h2 id="shT">吃了什麼</h2>
+    <button class="rb44 go" id="shOk" aria-label="儲存"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+  <div class="sb" id="sb">
+    <div class="pane" id="p-entry">
+      <div class="seg" id="mealSeg" style="--n:4;--k:0"><span class="th"></span><button data-m="b">早餐</button><button data-m="l">午餐</button><button data-m="d">晚餐</button><button data-m="s">點心</button></div>
+      <label class="field big-f" id="nameF"><input id="fName" placeholder="例如：雞腿便當" autocomplete="off" maxlength="40" aria-label="食物名稱"></label>
+      <div class="chips" id="chips"></div>
+      <div class="sec">種類</div>
+      <div class="cats" id="cats"></div>
+      <label class="field"><input id="fNote" placeholder="備註：份量、店家、口味…（可不填）" autocomplete="off" maxlength="60" aria-label="備註"></label>
+      <div class="when"><label>日期<input id="fDate" type="date" aria-label="日期"></label><label>時間<input id="fTime" type="time" aria-label="時間"></label></div>
+    </div>
+    <div class="pane" id="p-set">
+      <div class="list"><button class="li" id="copyCsv"><span class="x">複製全部紀錄（CSV）</span></button></div>
+      <p class="cap" id="syncCap"></p>
+      <div class="list"><button class="li red" id="wipe">清除全部紀錄</button></div>
+      <div class="list" style="background:none"><claude-share></claude-share></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="glass" role="status"><span id="toastT"></span><button id="toastB" hidden>復原</button></div>
+<div id="done" aria-hidden="true"><svg viewBox="0 0 100 100"><g id="ckG"><path id="ck" d="M29.5 52 L44 66.5 L72 36.5 L75.5 32.75"/></g></svg></div>
+
+<script>
+{
+const $=id=>document.getElementById(id), root=document.documentElement;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const MEAL={b:'早餐',l:'午餐',d:'晚餐',s:'點心'},MK=['b','l','d','s'];
+const CAT={
+ grain:{n:'主食',c:'--orange',i:'<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0zM8.5 8c0-1.6 1.2-2 1.2-3.8M12.5 8c0-1.6 1.2-2 1.2-3.8"/>'},
+ protein:{n:'肉蛋豆',c:'--pink',i:'<path d="M12 3c3.6 0 6.5 5.4 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.4 8.4 3 12 3z"/>'},
+ veg:{n:'蔬菜',c:'--leaf',i:'<path d="M5 19C5 10.5 10 5 20 4c-1 10-6.5 15-15 15zM5 19l8.5-8.5"/>'},
+ fruit:{n:'水果',c:'--yellow',i:'<path d="M12 8c-1.6-1.1-5.6-1.5-6.6 2.4C4.4 14.6 7 20.5 9.5 20.5c1 0 1.5-.5 2.5-.5s1.5.5 2.5.5c2.5 0 5.1-5.9 4.1-10.1C17.6 6.5 13.6 6.9 12 8zM12 8c0-2 1-3.6 3-4.5"/>'},
+ dairy:{n:'奶類',c:'--indigo',i:'<path d="M8.5 3h7v3l2.5 3.5V21H6V9.5L8.5 6zM6 10h12"/>'},
+ drink:{n:'飲料',c:'--teal',i:'<path d="M6 7.5h12L16.5 21h-9zM12 7.5 14 3h3"/>'},
+ sweet:{n:'甜點零食',c:'--purple',i:'<circle cx="12" cy="12" r="4.2"/><path d="M8 10.3 3.5 8v8L8 13.7M16 10.3 20.5 8v8L16 13.7"/>'},
+ other:{n:'其他',c:'--gray',i:'<path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.4 1.4-3.5 4-3.5 7.5V13h3.5"/>'}};
+const CK=Object.keys(CAT);
+const cat=e=>CAT[e.cat]?e.cat:'other';
+const ic=k=>`<span class="ic" style="--c:var(${CAT[k].c})"><svg class="i" viewBox="0 0 24 24">${CAT[k].i}</svg></span>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dk=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const hm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const WD='日一二三四五六';
+const dLabel=k=>{const [y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d),t=dk(Date.now()),yd=dk(Date.now()-864e5);
+ const s=`${m}月${d}日 週${WD[dt.getDay()]}`;return k===t?'今天 · '+s:k===yd?'昨天 · '+s:s};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const defMeal=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'b':h<14.5?'l':h<17?'s':h<21?'d':'s'};
+
+if(CSS.supports('transition-timing-function','linear(0, 1)')){
+ const z=.62,w=10.5,wd=w*Math.sqrt(1-z*z),pts=[];
+ for(let i=0;i<=48;i++){const t=i/48;pts.push((t===1?1:1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t))).toFixed(4))}
+ root.style.setProperty('--spring',`linear(${pts.join(',')})`);
+}
+
+/* ---------- state & storage ---------- */
+const S={entries:[],sample:false,tab:'today',range:7,q:'',shown:150};
+const LK='foodlog.v1';
+let db=null,col=null,syncState='local';
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S.entries=Array.isArray(o.entries)?o.entries:[];S.tab=o.tab||'today'}}catch(e){}
+ if(!S.entries.length)useSample()}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:S.sample?[]:S.entries,tab:S.tab}))}catch(e){}}
+function useSample(){
+ const now=new Date(),day=(o,h,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-o,h,m).getTime();
+ const raw=[[0,'b','鮪魚蛋餅','grain',7,52],[0,'b','無糖豆漿','drink',7,55],[0,'l','雞腿便當','grain',12,20],[0,'l','燙青菜','veg',12,20],[0,'s','拿鐵','dairy',15,40],
+  [1,'b','燕麥優格碗','dairy',8,5],[1,'l','牛肉麵','grain',12,45],[1,'d','鮭魚沙拉','veg',19,10],[1,'d','鮭魚','protein',19,10],[1,'s','香蕉','fruit',16,0],
+  [2,'b','火腿三明治','grain',8,20],[2,'l','滷肉飯','grain',12,30],[2,'l','滷蛋','protein',12,30],[2,'d','麻辣燙','other',19,30],
+  [3,'b','飯糰','grain',8,0],[3,'l','義大利麵','grain',13,0],[3,'d','清燉雞湯','protein',18,50],[3,'d','炒高麗菜','veg',18,50],[3,'s','布丁','sweet',21,0],
+  [4,'b','鮪魚蛋餅','grain',7,50],[4,'l','排骨便當','grain',12,10],[4,'d','壽司','protein',19,0],[4,'s','芭樂','fruit',15,0],
+  [5,'b','燕麥優格碗','dairy',8,30],[5,'l','越南河粉','grain',12,40],[5,'d','火鍋','protein',19,20],[5,'d','火鍋蔬菜盤','veg',19,20],[5,'s','珍珠奶茶','drink',15,30],
+  [6,'b','蛋餅','grain',8,10],[6,'b','紅茶','drink',8,10],[6,'l','雞胸肉沙拉','protein',12,30],[6,'d','咖哩飯','grain',19,0],[6,'s','蘋果','fruit',16,0]];
+ S.entries=raw.filter(r=>day(r[0],r[4],r[5])<=Date.now()).map(r=>({id:'demo'+uid(),meal:r[1],name:r[2],cat:r[3],note:'',ts:day(r[0],r[4],r[5])}));
+ S.sample=true;
+}
+function dropSample(){if(S.sample){S.entries=[];S.sample=false}}
+function put(e){
+ dropSample();const i=S.entries.findIndex(x=>x.id===e.id);if(i>=0)S.entries[i]=e;else S.entries.push(e);
+ saveLocal();render();
+ if(col)db.doc(col+'/'+e.id).set(e).catch(()=>toast('同步失敗，已先存在此裝置'));
+}
+function del(id){
+ const e=S.entries.find(x=>x.id===id);if(!e)return;S.entries=S.entries.filter(x=>x.id!==id);
+ const wasSample=S.sample;saveLocal();
+ if(col&&!wasSample)db.doc(col+'/'+id).delete().catch(()=>{});
+ toast(`已刪除「${e.name}」`,()=>{S.entries.push(e);if(!wasSample)put(e);else render()});
+}
+
+(async()=>{
+ try{
+  const c=window.claude;if(!c||!c.use)return;
+  const [d,u]=await Promise.all([c.use('db'),c.use('user')]);if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  db=d;col='data/users/'+id;syncState='db';setSyncCap();
+  let first=true;
+  db.collection(col).onSnapshot(snap=>{
+   if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+   const list=snap.docs.map(x=>x.data()).filter(e=>e&&e.id&&e.ts!=null);
+   if(first&&!(snap.metadata&&snap.metadata.fromCache)){
+    first=false;
+    let mig=false;try{mig=localStorage.getItem(LK+'.mig')==='1'}catch(e){}
+    if(!mig){const have=new Set(list.map(e=>e.id));
+     (S.sample?[]:S.entries).filter(e=>!have.has(e.id)).forEach(e=>{list.push(e);db.doc(col+'/'+e.id).set(e).catch(()=>{})});
+     try{localStorage.setItem(LK+'.mig','1')}catch(e){}}
+   }
+   if(list.length){S.sample=false;S.entries=list}else if(!S.sample){S.entries=[];useSample()}
+   saveLocal();render();
+  },()=>{syncState='err';setSyncCap()});
+ }catch(e){syncState='local';setSyncCap()}
+})();
+function setSyncCap(){$('syncCap').textContent=syncState==='db'?'紀錄存在你的 Claude 帳號，只有你看得到，換裝置也在。':syncState==='err'?'暫時無法同步，紀錄先存在此瀏覽器。':'紀錄存在此瀏覽器。'}
+
+/* ---------- render ---------- */
+const byDay=list=>{const m=new Map();list.forEach(e=>{const k=dk(e.ts);if(!m.has(k))m.set(k,[]);m.get(k).push(e)});return m};
+const rowH=(e,sub)=>`<div class="row" data-id="${esc(e.id)}"><div class="del"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></div>
+<div class="rc">${ic(cat(e))}<div class="rb"><div class="rt"><div class="rn">${esc(e.name)}</div><div class="rs">${esc(sub)}</div></div><div class="rk num">${hm(e.ts)}</div></div></div></div>`;
+const subOf=e=>[CAT[cat(e)].n,e.note].filter(Boolean).join(' · ');
+
+function renderToday(){
+ const now=new Date();$('todayDate').textContent=`${now.getMonth()+1}月${now.getDate()}日 星期${WD[now.getDay()]}`;
+ const t=S.entries.filter(e=>dk(e.ts)===dk(Date.now())).sort((a,b)=>a.ts-b.ts);
+ const cnt={};t.forEach(e=>{const k=cat(e);cnt[k]=(cnt[k]||0)+1});
+ const groups=CK.filter(k=>k!=='other'&&cnt[k]).length;
+ let h=`<div class="card"><div class="sumh"><div><div class="lbl">今天吃了</div><div class="big num">${t.length}<small>樣</small></div></div>
+ <div style="text-align:right"><div class="lbl">吃到的種類</div><div class="mid num">${groups}<small>/ 7</small></div></div></div>
+ <div class="cov">${CK.filter(k=>k!=='other').map(k=>`<div class="${cnt[k]?'on':'off'}">${ic(k)}<span>${CAT[k].n}${cnt[k]?` <b class="num">${cnt[k]}</b>`:''}</span></div>`).join('')}
+ <div class="${cnt.other?'on':'off'}">${ic('other')}<span>其他${cnt.other?` <b class="num">${cnt.other}</b>`:''}</span></div></div></div>`;
+ if(!t.length)h+=`<div class="empty">今天還沒有紀錄<br>點右下角的 + 記下吃了什麼</div>`;
+ MK.forEach(m=>{const a=t.filter(e=>e.meal===m);if(!a.length)return;
+  h+=`<h3 class="gh"><b>${MEAL[m]}</b><span class="num">${a.length} 樣</span></h3><div class="group">${a.map(e=>rowH(e,subOf(e))).join('')}</div>`});
+ if(S.sample)h+=`<p class="note">目前顯示的是示範資料，新增第一筆後會自動清除。</p>`;
+ $('todayBody').innerHTML=h;
+}
+function renderLog(){
+ const q=S.q.trim().toLowerCase(),list=S.entries.filter(e=>!q||(e.name+' '+(e.note||'')+' '+CAT[cat(e)].n).toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
+ if(!list.length){$('hist').innerHTML=`<div class="empty">${q?'找不到符合的紀錄':'還沒有任何紀錄'}</div>`;return}
+ const all=byDay(list),m=byDay(list.slice(0,S.shown));let h='';
+ m.forEach((a,k)=>{h+=`<h3 class="gh"><b style="font-size:17px">${dLabel(k)}</b><span class="num">${all.get(k).length} 樣</span></h3><div class="group">${a.map(e=>rowH(e,[MEAL[e.meal]||'',CAT[cat(e)].n,e.note].filter(Boolean).join(' · '))).join('')}</div>`});
+ if(list.length>S.shown)h+=`<button class="more" id="more">顯示更多</button>`;
+ if(S.sample)h+=`<p class="note">示範資料</p>`;
+ $('hist').innerHTML=h;
+}
+function renderStats(){
+ const n=S.range,days=[],m=byDay(S.entries),now=new Date();
+ for(let i=n-1;i>=0;i--){const k=dk(new Date(now.getFullYear(),now.getMonth(),now.getDate()-i));days.push({k,a:m.get(k)||[]})}
+ const inR=days.flatMap(d=>d.a),logged=days.filter(d=>d.a.length);
+ const daysWith=c=>logged.filter(d=>d.a.some(e=>cat(e)===c)).length;
+ const avg=logged.length?(inR.length/logged.length):0;
+ const mx=Math.max(4,...days.map(d=>d.a.length));
+ const bars=days.map((d,i)=>{const c={};d.a.forEach(e=>{const k=cat(e);c[k]=(c[k]||0)+1});
+  const lab=n===7?WD[new Date(d.k+'T00:00').getDay()]:(i%5===4||i===n-1?+d.k.slice(8):'');
+  return `<div class="b">${d.a.length?`<div class="st" style="height:calc(${d.a.length/mx}*(100% - 20px));animation-delay:${i*(n>7?12:40)}ms" title="${d.k}：${d.a.length} 樣">${CK.filter(k=>c[k]).map(k=>`<i style="--c:var(${CAT[k].c});flex:${c[k]}"></i>`).join('')}</div>`:'<div class="st z"></div>'}<span class="num">${lab}</span></div>`}).join('');
+ const tot=inR.length||1;
+ const catBars=CK.map(k=>({k,v:inR.filter(e=>cat(e)===k).length})).sort((a,b)=>b.v-a.v).map(({k,v})=>`<div class="hb">${ic(k)}<span>${CAT[k].n}</span><div class="t"><i style="--c:var(${CAT[k].c});width:${v/tot*100}%"></i></div><b class="num">${v}</b></div>`).join('');
+ const freq=new Map();inR.forEach(e=>{const f=freq.get(e.name)||{n:0,c:cat(e),last:0};f.n++;f.last=Math.max(f.last,e.ts);freq.set(e.name,f)});
+ const top=[...freq].sort((a,b)=>b[1].n-a[1].n||b[1].last-a[1].last).slice(0,8);
+ const L=logged.length;
+ $('statsBody').innerHTML=`<div class="card" style="margin-top:16px">
+ <div class="kpis"><div><div class="lbl">平均每天</div><div class="mid num">${avg.toFixed(1).replace(/\.0$/,'')}<small>樣</small></div></div>
+ <div><div class="lbl">有吃蔬菜</div><div class="mid num" style="color:${L&&daysWith('veg')===L?'var(--green)':'inherit'}">${daysWith('veg')}<small>/ ${L} 天</small></div></div>
+ <div><div class="lbl">有吃水果</div><div class="mid num" style="color:${L&&daysWith('fruit')===L?'var(--green)':'inherit'}">${daysWith('fruit')}<small>/ ${L} 天</small></div></div></div>
+ <div class="bars" style="--g:${n>7?'3px':'10px'}">${bars}</div>
+ <p class="lbl" style="margin:12px 0 0">每天吃了幾樣，顏色是種類${L<n?`（${n} 天中有紀錄的 ${L} 天）`:''}</p></div>
+ <h3 class="gh"><b>種類</b><span class="num">共 ${inR.length} 樣</span></h3><div class="card" style="padding:10px 20px">${catBars}</div>
+ <h3 class="gh"><b>最常吃</b></h3>${top.length?`<div class="group">${top.map(([nm,f])=>`<div class="row"><div class="rc">${ic(f.c)}<div class="rb"><div class="rt"><div class="rn">${esc(nm)}</div><div class="rs">最近一次 ${dLabel(dk(f.last)).replace(/ · .*/,'')}</div></div><div class="rk num">${f.n} 次</div></div></div></div>`).join('')}</div>`:'<div class="empty">這段期間沒有紀錄</div>'}
+ ${S.sample?'<p class="note">示範資料</p>':''}`;
+}
+function render(){renderToday();renderLog();renderStats()}
+
+/* ---------- tabs & large title ---------- */
+const TABS=['today','log','stats'],TT={today:'今天',log:'紀錄',stats:'統計'};
+function setTab(t,instant){
+ S.tab=t;saveLocal();const i=TABS.indexOf(t);
+ document.querySelectorAll('#tabs button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+ $('pill').style.transform=`translateX(${i*68}px)`;
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
+ $('barT').textContent=TT[t];$('scroller').scrollTop=0;onScroll();
+ if(!instant&&t==='stats')renderStats();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
+function onScroll(){const y=$('scroller').scrollTop;$('bar').classList.toggle('on',y>38);
+ const h=document.querySelector('.view.on h1');if(h){const k=Math.max(0,Math.min(1,y/40));h.style.opacity=1-k;h.style.transform=y<0?`scale(${1+Math.min(-y/600,.08)})`:''}}
+$('scroller').addEventListener('scroll',onScroll,{passive:true});
+$('q').addEventListener('input',e=>{S.q=e.target.value;S.shown=150;renderLog()});
+$('hist').addEventListener('click',e=>{if(e.target.id==='more'){S.shown+=150;renderLog()}});
+function setSeg(el,k){el.style.setProperty('--k',k);el.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===k))}
+$('rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.range=+b.dataset.r;setSeg($('rng'),S.range===7?0:1);renderStats()});
+
+/* ---------- swipe to delete ---------- */
+let sw=null,openRow=null;
+function closeRow(r){if(!r)return;r.querySelector('.rc').style.transform='';if(openRow===r)openRow=null;setTimeout(()=>{if(openRow!==r&&!(sw&&sw.r===r))r.classList.remove('sw')},460)}
+function killRow(r){
+ const rc=r.querySelector('.rc'),id=r.dataset.id;rc.style.transition='transform .3s var(--ease)';rc.style.transform='translateX(-100%)';
+ setTimeout(()=>{r.style.height=r.offsetHeight+'px';r.classList.add('gone');requestAnimationFrame(()=>{r.style.height='0px';r.style.opacity='0'});
+  setTimeout(()=>{del(id);render()},RM.matches?0:330)},RM.matches?0:220);openRow=null;
+}
+$('scroller').addEventListener('pointerdown',e=>{
+ const r=e.target.closest('.row[data-id]');if(openRow&&openRow!==r)closeRow(openRow);if(!r||e.button)return;
+ sw={r,x:e.clientX,y:e.clientY,base:openRow===r?-88:0,dx:0,lock:null,id:e.pointerId,t:performance.now(),lx:e.clientX,v:0};
+});
+addEventListener('pointermove',e=>{
+ if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(!sw.lock){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;sw.lock=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.lock==='x'){sw.r.classList.add('drag','sw');try{sw.r.setPointerCapture(e.pointerId)}catch(_){}}}
+ if(sw.lock!=='x')return;
+ const now=performance.now();sw.v=(e.clientX-sw.lx)/Math.max(now-sw.t,1);sw.lx=e.clientX;sw.t=now;
+ let x=sw.base+dx;if(x>0)x=x*.2;sw.dx=x;sw.r.querySelector('.rc').style.transform=`translateX(${x}px)`;
+});
+function endSwipe(e){
+ if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;s.r.classList.remove('drag');
+ if(s.lock==='x'){const w=s.r.offsetWidth;
+  if(s.dx<-w*.55||(s.v<-1.2&&s.dx<-60))killRow(s.r);
+  else if(s.dx<-50||(s.v<-.4&&s.dx<-20)){s.r.querySelector('.rc').style.transform='translateX(-88px)';openRow=s.r}
+  else closeRow(s.r);
+  s.r.dataset.swiped='1';setTimeout(()=>delete s.r.dataset.swiped,50);
+ }
+}
+addEventListener('pointerup',endSwipe);addEventListener('pointercancel',endSwipe);
+$('scroller').addEventListener('click',e=>{
+ const r=e.target.closest('.row[data-id]');if(!r||r.dataset.swiped)return;
+ if(openRow===r){if(e.target.closest('.del')||e.clientX>r.getBoundingClientRect().right-88)killRow(r);else closeRow(r);return}
+ const en=S.entries.find(x=>x.id===r.dataset.id);if(en)openEntry(en);
+});
+
+/* ---------- sheet ---------- */
+const sheet=$('sheet');let sheetOn=false,pane='entry',D=null;
+function setP(p){root.style.setProperty('--p',p)}
+function openSheet(which){
+ pane=which;$('p-entry').classList.toggle('on',which==='entry');$('p-set').classList.toggle('on',which==='set');
+ $('shOk').style.visibility=which==='entry'?'':'hidden';$('shT').textContent=which==='set'?'設定':$('shT').textContent;
+ sheetOn=true;root.classList.remove('closing');root.classList.add('open');sheet.style.transform='translateY(105%)';sheet.offsetHeight;
+ sheet.style.transition='';sheet.style.transform='translateY(0)';setP(1);$('sb').scrollTop=0;
+}
+function closeSheet(after,dur){
+ if(!sheetOn)return;sheetOn=false;document.activeElement?.blur?.();
+ root.classList.add('closing');root.classList.remove('open');
+ const d=dur||.42;sheet.style.transition=`transform ${d}s var(--ease)`;$('stage').style.transition=`transform ${d+.08}s var(--ease),border-radius ${d+.08}s var(--ease)`;
+ sheet.style.transform='translateY(105%)';setP(0);
+ if(after)setTimeout(after,Math.max(d*1000-140,0));
+ setTimeout(()=>{if(!sheetOn){root.classList.remove('closing');sheet.style.transition='';$('stage').style.transition=''}},d*1000+80);
+}
+$('dim').addEventListener('click',()=>closeSheet());
+$('shX').addEventListener('click',()=>closeSheet());
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOn)closeSheet()});
+let dr=null;
+sheet.addEventListener('pointerdown',e=>{
+ if(e.button||e.target.closest('input,button,.chips,.cats,claude-share'))return;
+ if(e.target.closest('.sb')&&$('sb').scrollTop>0)return;
+ dr={y:e.clientY,id:e.pointerId,h:sheet.offsetHeight,dy:0,v:0,t:performance.now(),ly:e.clientY};
+ try{sheet.setPointerCapture(e.pointerId)}catch(_){}
+ root.classList.add('dragging');
+});
+sheet.addEventListener('pointermove',e=>{
+ if(!dr||e.pointerId!==dr.id)return;let dy=e.clientY-dr.y;if(dy<0)dy=-Math.pow(-dy,.7);
+ const now=performance.now();dr.v=(e.clientY-dr.ly)/Math.max(now-dr.t,1)*.6+dr.v*.4;dr.ly=e.clientY;dr.t=now;dr.dy=dy;
+ sheet.style.transform=`translateY(${dy}px)`;setP(Math.max(0,Math.min(1,1-dy/dr.h)));
+});
+function endDrag(e){
+ if(!dr||e.pointerId!==dr.id)return;const d=dr;dr=null;root.classList.remove('dragging');
+ if(d.dy>d.h*.3||(d.v>.55&&d.dy>12)){const rest=Math.max(d.h-d.dy,0),dur=Math.min(.42,Math.max(.2,rest/Math.max(d.v,1)/1000*1.6));closeSheet(null,dur)}
+ else{sheet.style.transition='transform .55s var(--spring)';sheet.style.transform='translateY(0)';setP(1);setTimeout(()=>{if(!dr)sheet.style.transition=''},560)}
+}
+sheet.addEventListener('pointerup',endDrag);sheet.addEventListener('pointercancel',endDrag);
+
+/* entry form */
+$('cats').innerHTML=CK.map(k=>`<button data-c="${k}" aria-pressed="false">${ic(k)}<span>${CAT[k].n}</span></button>`).join('');
+function setCat(k){D.cat=k;$('cats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===k))}
+function setMeal(m){D.meal=m;setSeg($('mealSeg'),MK.indexOf(m))}
+const lastOf=name=>{let best=null;S.entries.forEach(e=>{if(e.name===name&&(!best||e.ts>best.ts))best=e});return best};
+function chips(){
+ const seen=new Map();[...S.entries].sort((a,b)=>b.ts-a.ts).forEach(e=>{if(!seen.has(e.name)&&seen.size<12)seen.set(e.name,e)});
+ $('chips').innerHTML=[...seen.values()].map(e=>`<button data-n="${esc(e.name)}">${ic(cat(e))}${esc(e.name)}</button>`).join('');
+ $('chips').hidden=!seen.size;
+}
+function openEntry(e,draft){
+ D=draft||(e?{...e,cat:cat(e),note:e.note||''}:{id:null,meal:defMeal(),name:'',cat:null,note:'',ts:Date.now(),edited:false});
+ $('shT').textContent=D.id?'編輯紀錄':'吃了什麼';
+ $('fName').value=D.name;$('fNote').value=D.note||'';setMeal(D.meal);setCat(D.cat);
+ $('fDate').value=dk(D.ts);$('fTime').value=hm(D.ts);chips();openSheet('entry');
+}
+$('addBtn').addEventListener('click',()=>openEntry(null));
+$('setBtn').addEventListener('click',()=>{wipeArm=false;$('wipe').textContent='清除全部紀錄';setSyncCap();openSheet('set')});
+$('mealSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMeal(b.dataset.m)});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
+$('fName').addEventListener('input',e=>{D.name=e.target.value;const p=lastOf(D.name.trim());if(p&&!D.catTouched)setCat(cat(p))});
+$('cats').addEventListener('click',()=>{D.catTouched=true},true);
+$('fNote').addEventListener('input',e=>{D.note=e.target.value});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.name=b.dataset.n;$('fName').value=D.name;const p=lastOf(D.name);if(p)setCat(cat(p))});
+function readWhen(){const [y,m,d]=($('fDate').value||dk(Date.now())).split('-').map(Number),[h,mi]=($('fTime').value||hm(Date.now())).split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()}
+$('fDate').addEventListener('change',()=>{D.edited=true});$('fTime').addEventListener('change',()=>{D.edited=true});
+function shake(id){const f=$(id);f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
+$('shOk').addEventListener('click',()=>{
+ const name=$('fName').value.trim();
+ if(!name){shake('nameF');$('fName').focus();return}
+ let ts=readWhen();if(!D.id&&!D.edited){const n=new Date();if(dk(ts)===dk(n)&&hm(ts)===hm(n))ts=Date.now()}
+ const e={id:D.id||uid(),meal:D.meal,name,cat:D.cat||'other',note:$('fNote').value.trim(),ts};
+ closeSheet(()=>{put(e);success()});
+});
+let wipeArm=false;
+$('wipe').addEventListener('click',()=>{
+ if(!wipeArm){wipeArm=true;$('wipe').textContent='再按一次確認清除';return}
+ const ids=S.sample?[]:S.entries.map(e=>e.id);S.entries=[];S.sample=false;saveLocal();
+ if(col)ids.forEach(id=>db.doc(col+'/'+id).delete().catch(()=>{}));
+ closeSheet(()=>{render();toast('已清除全部紀錄')});
+});
+$('copyCsv').addEventListener('click',async()=>{
+ const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const csv='日期,時間,餐別,種類,食物,備註\n'+[...S.entries].sort((a,b)=>a.ts-b.ts).map(e=>[dk(e.ts),hm(e.ts),MEAL[e.meal]||'',CAT[cat(e)].n,q(e.name),q(e.note)].join(',')).join('\n');
+ try{await navigator.clipboard.writeText(csv);toast('已複製 '+S.entries.length+' 筆紀錄')}catch(_){toast('無法存取剪貼簿')}
+});
+
+/* ---------- toast ---------- */
+let tT=null,tUndo=null;
+function toast(msg,undo){$('toastT').textContent=msg;tUndo=undo||null;$('toastB').hidden=!undo;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),undo?4200:2200)}
+$('toastB').addEventListener('click',()=>{const u=tUndo;tUndo=null;$('toast').classList.remove('on');if(u)u()});
+
+/* ---------- success check ---------- */
+function success(){
+ const el=$('done'),p=$('ck'),g=$('ckG');[el,p,g].forEach(x=>x.getAnimations().forEach(a=>a.cancel()));
+ const L=p.getTotalLength(),SH=Math.hypot(14.5,14.5),EX=Math.hypot(3.5,3.75);
+ p.style.strokeDasharray=`${L} ${L}`;
+ if(RM.matches){p.style.strokeDashoffset=EX;el.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:1200});return}
+ el.animate([{transform:'scale(0)',opacity:0,easing:'cubic-bezier(.2,.9,.3,1.25)'},{transform:'scale(1.16)',opacity:1,offset:.42,easing:'cubic-bezier(.4,0,.4,1)'},{transform:'scale(.95)',opacity:1,offset:.66,easing:'cubic-bezier(.4,0,.4,1)'},{transform:'scale(1.015)',opacity:1,offset:.84},{transform:'scale(1)',opacity:1}],{duration:400,fill:'forwards'})
+  .finished.then(()=>new Promise(r=>setTimeout(r,720))).then(()=>el.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.35)',opacity:0}],{duration:260,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'})).catch(()=>{});
+ p.animate([
+  {strokeDashoffset:L,offset:0,easing:'cubic-bezier(.6,0,1,.7)'},
+  {strokeDashoffset:L-SH,offset:.24,easing:'cubic-bezier(.3,0,.5,1)'},
+  {strokeDashoffset:L-SH-2,offset:.4,easing:'cubic-bezier(.12,.9,.25,1)'},
+  {strokeDashoffset:0,offset:.76,easing:'cubic-bezier(.35,0,.25,1)'},
+  {strokeDashoffset:EX,offset:1}],{duration:560,delay:200,fill:'both'});
+ g.animate([
+  {transform:'translateY(0)',offset:0},{transform:'translateY(0)',offset:.22,easing:'cubic-bezier(.4,0,.7,1)'},
+  {transform:'translateY(5px)',offset:.36,easing:'cubic-bezier(.2,.8,.3,1)'},
+  {transform:'translateY(-1.5px)',offset:.58,easing:'cubic-bezier(.4,0,.4,1)'},{transform:'translateY(0)',offset:.78}],{duration:560,delay:200,fill:'both'});
+}
+
+addEventListener('claude:export',e=>e.detail.setRows('#hist',[...S.entries].sort((a,b)=>b.ts-a.ts).map(x=>({'日期':dk(x.ts),'時間':hm(x.ts),'餐別':MEAL[x.meal]||'','種類':CAT[cat(x)].n,'食物':x.name,'備註':x.note||''}))));
+
+function start(data){
+ loadLocal();setSyncCap();render();
+ const t=data&&TABS.includes(data.tab)?data.tab:TABS.includes(S.tab)?S.tab:'today';setTab(t,true);
+ if(data&&data.draft)openEntry(null,data.draft);
+ setInterval(()=>{if(!sheetOn&&!sw)renderToday()},60000);
+}
+const hot=window.claude&&window.claude.hot;
+hot&&hot.snapshot&&hot.snapshot(()=>({tab:S.tab,draft:sheetOn&&pane==='entry'&&D?{...D,name:$('fName').value,note:$('fNote').value}:null}));
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>
