@@ -504,7 +504,7 @@ function chips(){
  $('chips').hidden=!seen.size;
 }
 function openEntry(e,draft){
- D=draft||(e?{...e,cat:cat(e),note:e.note||''}:{id:null,meal:defMeal(),name:'',cat:null,note:'',ts:Date.now(),edited:false});
+ D=draft||(e?{...e,cat:cat(e),note:e.note||''}:{id:null,meal:defMeal(),name:'',cat:'grain',note:'',ts:Date.now(),edited:false});
  $('shT').textContent=D.id?'編輯紀錄':'吃了什麼';
  $('fName').value=D.name;$('fNote').value=D.note||'';setMeal(D.meal);setCat(D.cat);
  $('fDate').value=dk(D.ts);$('fTime').value=hm(D.ts);chips();openSheet('entry');
@@ -524,7 +524,7 @@ $('shOk').addEventListener('click',()=>{
  const name=$('fName').value.trim();
  if(!name){shake('nameF');$('fName').focus();return}
  let ts=readWhen();if(!D.id&&!D.edited){const n=new Date();if(dk(ts)===dk(n)&&hm(ts)===hm(n))ts=Date.now()}
- const e={id:D.id||uid(),meal:D.meal,name,cat:D.cat||'other',note:$('fNote').value.trim(),ts};
+ const e={id:D.id||uid(),meal:D.meal,name,cat:D.cat||'grain',note:$('fNote').value.trim(),ts};
  closeSheet(()=>{put(e);success()});
 });
 let wipeArm=false;
