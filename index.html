@@ -8,6 +8,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="食記">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,7 +32,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:#000;color:var(--ink);font:17px/1.35 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow:hidden;overscroll-behavior:none}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .35s var(--spring),opacity .2s,background-color .25s,box-shadow .25s}
 button:active{transform:scale(.96)}
@@ -40,6 +42,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
 box-shadow:inset 0 1px 0 var(--hl),inset 0 0 0 .5px var(--edge),0 8px 30px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06)}
 
+:root.open body,:root.closing body{background:#000}
 #stage{position:fixed;inset:0;background:var(--bg);overflow:hidden;transform-origin:50% 0;
 transform:translateY(calc(var(--p)*(env(safe-area-inset-top) + 10px))) scale(calc(1 - .07*var(--p)));border-radius:calc(var(--p)*16px);
 transition:transform .5s var(--ease),border-radius .5s var(--ease)}
@@ -164,7 +167,7 @@ display:flex;flex-direction:column;touch-action:none;visibility:hidden}
 .field.shake{animation:shake .5s var(--spring)}
 @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 .big-f{height:58px;font-size:20px}.big-f input{font-size:20px;font-weight:600}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;scrollbar-width:none;touch-action:pan-x}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;scrollbar-width:none;touch-action:pan-x pan-y}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 5px;border-radius:999px;background:var(--card2);font-size:15px;white-space:nowrap}
 .chips .ic{width:26px;height:26px;border-radius:50%}.chips .ic svg{width:15px;height:15px}
@@ -174,7 +177,7 @@ display:flex;flex-direction:column;touch-action:none;visibility:hidden}
 .cats .ic{width:40px;height:40px;border-radius:11px}.cats .ic svg{width:22px;height:22px}
 .cats button[aria-pressed=true]{background:light-dark(rgba(0,122,255,.12),rgba(10,132,255,.24));box-shadow:inset 0 0 0 2px var(--blue);font-weight:600}
 .cats button[aria-pressed=true] .ic{animation:lit .45s var(--spring)}
-.when{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.when{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
 .when label{display:flex;align-items:center;height:44px;border-radius:999px;background:var(--card2);padding:0 16px;font-size:15px;color:var(--ink2);gap:8px}
 .when input{flex:1;border:0;background:none;outline:none;font-size:16px;color:var(--ink);font-family:var(--rd);font-variant-numeric:tabular-nums;text-align:right;min-width:0}
 .list{background:var(--card2);border-radius:26px;overflow:hidden;margin-top:14px}
@@ -234,11 +237,11 @@ background:linear-gradient(160deg,#4DF58A,#0FD255);box-shadow:0 10px 32px rgba(1
   <div class="sb" id="sb">
     <div class="pane" id="p-entry">
       <div class="seg" id="mealSeg" style="--n:4;--k:0"><span class="th"></span><button data-m="b">早餐</button><button data-m="l">午餐</button><button data-m="d">晚餐</button><button data-m="s">點心</button></div>
-      <label class="field big-f" id="nameF"><input id="fName" placeholder="例如：雞腿便當" autocomplete="off" maxlength="40" aria-label="食物名稱"></label>
+      <label class="field big-f" id="nameF"><input id="fName" enterkeyhint="done" placeholder="例如：雞腿便當" autocomplete="off" maxlength="40" aria-label="食物名稱"></label>
       <div class="chips" id="chips"></div>
       <div class="sec">種類</div>
       <div class="cats" id="cats"></div>
-      <label class="field"><input id="fNote" placeholder="備註：份量、店家、口味…（可不填）" autocomplete="off" maxlength="60" aria-label="備註"></label>
+      <label class="field"><input id="fNote" enterkeyhint="done" placeholder="備註：份量、店家（選填）" autocomplete="off" maxlength="60" aria-label="備註"></label>
       <div class="when"><label>日期<input id="fDate" type="date" aria-label="日期"></label><label>時間<input id="fTime" type="time" aria-label="時間"></label></div>
     </div>
     <div class="pane" id="p-set">
@@ -287,12 +290,12 @@ if(CSS.supports('transition-timing-function','linear(0, 1)')){
 }
 
 /* ---------- state & storage ---------- */
-const S={entries:[],sample:false,tab:'today',range:7,q:'',shown:150};
+const S={entries:[],used:false,sample:false,tab:'today',range:7,q:'',shown:150};
 const LK='foodlog.v1';
 let db=null,col=null,syncState='local';
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S.entries=Array.isArray(o.entries)?o.entries:[];S.tab=o.tab||'today'}}catch(e){}
- if(!S.entries.length)useSample()}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:S.sample?[]:S.entries,tab:S.tab}))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S.entries=Array.isArray(o.entries)?o.entries:[];S.tab=o.tab||'today';S.used=!!o.used||S.entries.length>0}}catch(e){}
+ if(!S.entries.length&&!S.used)useSample()}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries:S.sample?[]:S.entries,used:S.used,tab:S.tab}))}catch(e){}}
 function useSample(){
  const now=new Date(),day=(o,h,m)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-o,h,m).getTime();
  const raw=[[0,'b','鮪魚蛋餅','grain',7,52],[0,'b','無糖豆漿','drink',7,55],[0,'l','雞腿便當','grain',12,20],[0,'l','燙青菜','veg',12,20],[0,'s','拿鐵','dairy',15,40],
@@ -307,7 +310,7 @@ function useSample(){
 }
 function dropSample(){if(S.sample){S.entries=[];S.sample=false}}
 function put(e){
- dropSample();const i=S.entries.findIndex(x=>x.id===e.id);if(i>=0)S.entries[i]=e;else S.entries.push(e);
+ dropSample();S.used=true;const i=S.entries.findIndex(x=>x.id===e.id);if(i>=0)S.entries[i]=e;else S.entries.push(e);
  saveLocal();render();
  if(col)db.doc(col+'/'+e.id).set(e).catch(()=>toast('同步失敗，已先存在此裝置'));
 }
@@ -315,7 +318,7 @@ function del(id){
  const e=S.entries.find(x=>x.id===id);if(!e)return;S.entries=S.entries.filter(x=>x.id!==id);
  const wasSample=S.sample;saveLocal();
  if(col&&!wasSample)db.doc(col+'/'+id).delete().catch(()=>{});
- toast(`已刪除「${e.name}」`,()=>{S.entries.push(e);if(!wasSample)put(e);else render()});
+ toast(`已刪除「${e.name}」`,()=>{if(!wasSample){put(e);return}if(S.sample){S.entries.push(e);render()}});
 }
 
 (async()=>{
@@ -335,7 +338,7 @@ function del(id){
      (S.sample?[]:S.entries).filter(e=>!have.has(e.id)).forEach(e=>{list.push(e);db.doc(col+'/'+e.id).set(e).catch(()=>{})});
      try{localStorage.setItem(LK+'.mig','1')}catch(e){}}
    }
-   if(list.length){S.sample=false;S.entries=list}else if(!S.sample){S.entries=[];useSample()}
+   if(list.length){S.used=true;S.sample=false;S.entries=list}else if(!S.sample){S.entries=[];if(!S.used)useSample()}
    saveLocal();render();
   },()=>{syncState='err';setSyncCap()});
  }catch(e){syncState='local';setSyncCap()}
@@ -388,7 +391,7 @@ function renderStats(){
  const top=[...freq].sort((a,b)=>b[1].n-a[1].n||b[1].last-a[1].last).slice(0,8);
  const L=logged.length;
  $('statsBody').innerHTML=`<div class="card" style="margin-top:16px">
- <div class="kpis"><div><div class="lbl">平均每天</div><div class="mid num">${avg.toFixed(1).replace(/\.0$/,'')}<small>樣</small></div></div>
+ <div class="kpis"><div><div class="lbl">紀錄日平均</div><div class="mid num">${avg.toFixed(1).replace(/\.0$/,'')}<small>樣</small></div></div>
  <div><div class="lbl">有吃蔬菜</div><div class="mid num" style="color:${L&&daysWith('veg')===L?'var(--green)':'inherit'}">${daysWith('veg')}<small>/ ${L} 天</small></div></div>
  <div><div class="lbl">有吃水果</div><div class="mid num" style="color:${L&&daysWith('fruit')===L?'var(--green)':'inherit'}">${daysWith('fruit')}<small>/ ${L} 天</small></div></div></div>
  <div class="bars" style="--g:${n>7?'3px':'10px'}">${bars}</div>
@@ -505,6 +508,7 @@ function chips(){
 }
 function openEntry(e,draft){
  D=draft||(e?{...e,cat:cat(e),note:e.note||''}:{id:null,meal:defMeal(),name:'',cat:'grain',note:'',ts:Date.now(),edited:false});
+ if(!draft)D.baseCat=D.cat;
  $('shT').textContent=D.id?'編輯紀錄':'吃了什麼';
  $('fName').value=D.name;$('fNote').value=D.note||'';setMeal(D.meal);setCat(D.cat);
  $('fDate').value=dk(D.ts);$('fTime').value=hm(D.ts);chips();openSheet('entry');
@@ -513,8 +517,9 @@ $('addBtn').addEventListener('click',()=>openEntry(null));
 $('setBtn').addEventListener('click',()=>{wipeArm=false;$('wipe').textContent='清除全部紀錄';setSyncCap();openSheet('set')});
 $('mealSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMeal(b.dataset.m)});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)});
-$('fName').addEventListener('input',e=>{D.name=e.target.value;const p=lastOf(D.name.trim());if(p&&!D.catTouched)setCat(cat(p))});
+$('fName').addEventListener('input',e=>{D.name=e.target.value;const p=lastOf(D.name.trim());if(!D.catTouched)setCat(p?cat(p):D.baseCat||'grain')});
 $('cats').addEventListener('click',()=>{D.catTouched=true},true);
+['fName','fNote'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('shOk').click()}}));
 $('fNote').addEventListener('input',e=>{D.note=e.target.value});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.name=b.dataset.n;$('fName').value=D.name;const p=lastOf(D.name);if(p)setCat(cat(p))});
 function readWhen(){const [y,m,d]=($('fDate').value||dk(Date.now())).split('-').map(Number),[h,mi]=($('fTime').value||hm(Date.now())).split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()}
@@ -530,7 +535,7 @@ $('shOk').addEventListener('click',()=>{
 let wipeArm=false;
 $('wipe').addEventListener('click',()=>{
  if(!wipeArm){wipeArm=true;$('wipe').textContent='再按一次確認清除';return}
- const ids=S.sample?[]:S.entries.map(e=>e.id);S.entries=[];S.sample=false;saveLocal();
+ const ids=S.sample?[]:S.entries.map(e=>e.id);S.entries=[];S.sample=false;S.used=true;saveLocal();
  if(col)ids.forEach(id=>db.doc(col+'/'+id).delete().catch(()=>{}));
  closeSheet(()=>{render();toast('已清除全部紀錄')});
 });
@@ -571,7 +576,9 @@ function start(data){
  loadLocal();setSyncCap();render();
  const t=data&&TABS.includes(data.tab)?data.tab:TABS.includes(S.tab)?S.tab:'today';setTab(t,true);
  if(data&&data.draft)openEntry(null,data.draft);
- setInterval(()=>{if(!sheetOn&&!sw)renderToday()},60000);
+ let day=dk(Date.now());
+ const tick=()=>{const d=dk(Date.now());if(d!==day&&!sw){day=d;openRow=null;render()}};
+ setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 }
 const hot=window.claude&&window.claude.hot;
 hot&&hot.snapshot&&hot.snapshot(()=>({tab:S.tab,draft:sheetOn&&pane==='entry'&&D?{...D,name:$('fName').value,note:$('fNote').value}:null}));
